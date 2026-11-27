@@ -211,8 +211,12 @@ export const useMegaBoxStore = create<MegaBoxState>((set, get) => ({
 
       await get().refreshGames();
 
-      if (isTauriRuntime() && boot.total_games === 0 && boot.config.onboarding_completed) {
-        void get().scanLibrary();
+      if (isTauriRuntime() && boot.config.onboarding_completed) {
+        if (boot.total_games === 0) {
+          void get().scanLibrary();
+        } else {
+          void api.syncMissingArtwork().catch(() => {});
+        }
       }
 
       api

@@ -37,7 +37,7 @@ jobs:
           echo "Publishing Forgejo Release for tag: ${TAG}"
       - name: Build 10-foot UI production bundle
         run: |
-          pnpm install --frozen-lockfile
+          pnpm install --frozen-lockfile --prefer-offline
           pnpm run build:ui
       - name: Cross-compile optimized Windows GUI release megabox.exe
         run: |

@@ -31,7 +31,7 @@ jobs:
             npx --yes @gordythekat/agent-kit gate --ci
           fi
       - name: Install UI workspace dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
       - name: Frontend typecheck, Vitest unit tests, production build & Playwright E2E
         run: |
           pnpm run check:ui
@@ -39,12 +39,13 @@ jobs:
           pnpm run test:e2e
       - name: Rust host fmt, clippy & unit/fixture/property/contract tests
         run: |
-          export PATH="$HOME/.cargo/bin:$PATH"
+          export PATH="/usr/lib/llvm-18/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
           cargo fmt --all --check
           cargo clippy --workspace --all-targets -- -D warnings
           cargo test --workspace
       - name: Windows x86_64 MSVC cross-check & Tauri megabox.exe build
         run: |
+          export PATH="/usr/lib/llvm-18/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
           ./tooling/check-windows.sh check
           ./tooling/check-windows.sh build
           test -s "${CARGO_TARGET_DIR}/x86_64-pc-windows-msvc/debug/megabox.exe"

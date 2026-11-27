@@ -125,10 +125,12 @@ export function App() {
     }, []),
   );
 
-  // Layer 2: Rust native XInput gamepad events + launch session state
+  // Layer 2: Rust native XInput gamepad events + launch session state + live auto-artwork sync
   useEffect(() => {
     let unlistenGamepad: (() => void) | null = null;
     let unlistenSession: (() => void) | null = null;
+    let unlistenArtwork: (() => void) | null = null;
+    let artworkRefreshTimer: number | null = null;
 
     void api
       .onGamepadEvent((ev) => {
@@ -155,9 +157,33 @@ export function App() {
         unlistenSession = fn;
       });
 
+    void api
+      .onArtworkUpdated((ev) => {
+        if (artworkRefreshTimer !== null) {
+          window.clearTimeout(artworkRefreshTimer);
+        }
+        artworkRefreshTimer = window.setTimeout(() => {
+          artworkRefreshTimer = null;
+          const store = useMegaBoxStore.getState();
+          void store.refreshGames();
+          if (store.showDetails && store.selectedGameId === ev.game_id) {
+            void api.getGameDetails(ev.game_id).then((details) => {
+              if (details && useMegaBoxStore.getState().selectedGameId === ev.game_id) {
+                useMegaBoxStore.setState({ selectedGameDetails: details });
+              }
+            });
+          }
+        }, 250);
+      })
+      .then((fn) => {
+        unlistenArtwork = fn;
+      });
+
     return () => {
+      if (artworkRefreshTimer !== null) window.clearTimeout(artworkRefreshTimer);
       unlistenGamepad?.();
       unlistenSession?.();
+      unlistenArtwork?.();
     };
   }, [dispatchInputAction]);
 

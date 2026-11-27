@@ -1,5 +1,6 @@
 //! Layered metadata & media scraping pipeline (zero-key baseline + optional BYO-key providers).
 
+pub mod auto_enrich;
 pub mod launchbox_db;
 pub mod local_media;
 pub mod providers;
@@ -99,7 +100,7 @@ pub fn list_provider_statuses(
     vec![
         ScraperProviderInfo {
             id: ScraperProviderId::LocalMedia,
-            name: "Local Media & Steam Cache".to_owned(),
+            name: "Automatic Zero-Key Artwork (Steam + GOG + Libretro + Local)".to_owned(),
             requires_credentials: false,
             required_keys: vec![],
             status: ProviderStatus::Ready,

@@ -4,6 +4,7 @@ import {
   type AddCustomGameRequest_Deserialize,
   type AppConfig_Deserialize,
   type AppConfig_Serialize,
+  type ArtworkUpdatedEvent,
   type BootstrapSnapshot_Serialize,
   type Collection_Deserialize,
   type Collection_Serialize,
@@ -79,6 +80,7 @@ export interface MegaBoxApi {
   queryCollectionGames(collectionId: string, includeHidden: boolean): Promise<GameCard_Serialize[]>;
   detectStorefronts(): Promise<DetectedStorefronts>;
   scanLibrary(): Promise<ImportReport>;
+  syncMissingArtwork(): Promise<void>;
   listEmulators(): Promise<EmulatorProfile_Serialize[]>;
   saveEmulator(emu: EmulatorProfile_Deserialize): Promise<EmulatorProfile_Serialize>;
   getScraperStatuses(): Promise<ScraperProviderInfo[]>;
@@ -93,6 +95,7 @@ export interface MegaBoxApi {
   checkForUpdate(): Promise<UpdateCheckResult_Serialize>;
   onGamepadEvent(cb: (ev: GamepadEvent) => void): Promise<() => void>;
   onSessionState(cb: (ev: SessionStateEvent_Serialize) => void): Promise<() => void>;
+  onArtworkUpdated(cb: (ev: ArtworkUpdatedEvent) => void): Promise<() => void>;
 }
 
 const MOCK_ART_SPECS: Record<string, MockArtSpec> = {
@@ -775,6 +778,7 @@ function createMockApi(): MegaBoxApi {
     async scanLibrary() {
       return { games_added: 0, games_updated: games.length, targets_linked: 10, media_linked: 0, warnings: [] };
     },
+    async syncMissingArtwork() {},
     async listEmulators() {
       return [...emulators];
     },
@@ -800,7 +804,7 @@ function createMockApi(): MegaBoxApi {
       const has = (...keys: SecretKey[]) =>
         keys.every((k) => secretSet.has(k)) ? ({ state: "ready" } as const) : ({ state: "not_configured" } as const);
       return [
-        { id: "local_media", name: "Local Media & Steam Cache", requires_credentials: false, required_keys: [], status: { state: "ready" } },
+        { id: "local_media", name: "Automatic Zero-Key Artwork (Steam + GOG + Libretro + Local)", requires_credentials: false, required_keys: [], status: { state: "ready" } },
         { id: "launch_box_db", name: "LaunchBox GamesDB (Public XML)", requires_credentials: false, required_keys: [], status: { state: "not_configured" } },
         { id: "steam_grid_db", name: "SteamGridDB", requires_credentials: true, required_keys: ["steam_grid_db_api_key"], status: has("steam_grid_db_api_key") },
         { id: "igdb", name: "IGDB (Twitch API)", requires_credentials: true, required_keys: ["igdb_client_id", "igdb_client_secret"], status: has("igdb_client_id", "igdb_client_secret") },
@@ -855,6 +859,9 @@ function createMockApi(): MegaBoxApi {
         sessionListeners.delete(cb);
       };
     },
+    async onArtworkUpdated() {
+      return () => {};
+    },
   };
 }
 
@@ -887,6 +894,9 @@ function createTauriApi(): MegaBoxApi {
     queryCollectionGames: (id, inc) => commands.queryCollectionGames(id, inc),
     detectStorefronts: () => commands.detectStorefronts(),
     scanLibrary: () => commands.scanLibrary(),
+    syncMissingArtwork: async () => {
+      await commands.syncMissingArtwork();
+    },
     listEmulators: () => commands.listEmulators(),
     saveEmulator: (emu) => commands.saveEmulator(emu),
     getScraperStatuses: () => commands.getScraperStatuses(),
@@ -915,6 +925,10 @@ function createTauriApi(): MegaBoxApi {
     },
     onSessionState: async (cb) => {
       const unlisten = await events.sessionStateEvent.listen((e) => cb(e.payload));
+      return unlisten;
+    },
+    onArtworkUpdated: async (cb) => {
+      const unlisten = await events.artworkUpdatedEvent.listen((e) => cb(e.payload));
       return unlisten;
     },
   };

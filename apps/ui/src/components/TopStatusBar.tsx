@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, Lock, Search, Wifi } from "lucide-react";
+import { moveSpatialFocus } from "../input/spatialNav";
 import { useMegaBoxStore } from "../store/useMegaBoxStore";
 
 function formatClock24(): string {
@@ -12,9 +13,10 @@ function formatClock24(): string {
 
 /**
  * Exact Steam Big Picture top status strip (matches 143356, 143526, 143529, 143541):
- * - Transparent floating on Home & Game Details hero; matte dark on Settings/Library/Profile.
- * - Right-aligned icons only: Search, Notifications, Network/Settings, Battery, 24h Clock, User Avatar.
- * - Clicking/activating Search expands a full-width pure white top search bar (`143541`).
+ * - Transparent floating on Home & Game Details hero; solid black on Settings/Library/Profile.
+ * - Right-aligned icons only: Search, Notifications/Scan, Network/Settings, Battery, 24h Clock, Avatar.
+ * - Search bar ONLY turns bright white `#ffffff` while hovered or focused with controller/keyboard (`143541`);
+ *   collapses immediately back to dark/icon when focus & hover leave.
  */
 export function TopStatusBar({ solid = false }: { solid?: boolean }) {
   const bootstrap = useMegaBoxStore((s) => s.bootstrap);
@@ -32,7 +34,12 @@ export function TopStatusBar({ solid = false }: { solid?: boolean }) {
   const scanLibrary = useMegaBoxStore((s) => s.scanLibrary);
 
   const [clock, setClock] = useState(formatClock24);
+  const [searchHovered, setSearchHovered] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const searchWrapRef = useRef<HTMLDivElement | null>(null);
+
+  const searchExpanded = showTopSearch || searchFocused || searchHovered;
 
   useEffect(() => {
     const id = window.setInterval(() => setClock(formatClock24()), 30_000);
@@ -45,47 +52,102 @@ export function TopStatusBar({ solid = false }: { solid?: boolean }) {
     }
   }, [showTopSearch]);
 
+  const collapseSearch = () => {
+    setShowTopSearch(false);
+    setSearchFocused(false);
+    setSearchHovered(false);
+  };
+
   return (
     <header
       className={`fixed top-0 inset-x-0 h-[44px] z-40 flex items-center justify-end transition-colors ${
-        solid || showTopSearch ? "bg-[#000000]" : "bg-gradient-to-b from-black/70 to-transparent"
+        solid || searchExpanded ? "bg-[#000000]" : "bg-gradient-to-b from-black/70 to-transparent"
       }`}
     >
-      {/* Full-width Steam Big Picture pure-white expanded search bar (143541) */}
-      {showTopSearch ? (
+      {/* Full-width white search bar ONLY while focused or hovered (matches 143541) */}
+      {searchExpanded ? (
         <div
+          ref={searchWrapRef}
           data-testid="top-search-expanded"
-          className="flex-1 h-full bg-white flex items-center px-4 gap-3 text-[#0e141b]"
+          onMouseEnter={() => setSearchHovered(true)}
+          onMouseLeave={() => {
+            setSearchHovered(false);
+            if (!searchFocused) {
+              setShowTopSearch(false);
+            }
+          }}
+          className={`flex-1 h-full flex items-center px-4 gap-3 transition-colors ${
+            searchFocused || searchHovered || showTopSearch
+              ? "bg-white text-[#0e141b]"
+              : "bg-[#1a2029] text-white"
+          }`}
         >
-          <Search className="w-4 h-4 text-[#23272e] shrink-0" />
+          <Search className="w-4 h-4 shrink-0 opacity-85" />
           <input
             ref={inputRef}
             type="text"
+            data-focusable="true"
+            data-focus-row="topbar"
             value={searchQuery}
             placeholder="Search for games..."
+            onFocus={() => setSearchFocused(true)}
+            onBlur={(e) => {
+              const next = e.relatedTarget as Node | null;
+              if (next && searchWrapRef.current?.contains(next)) return;
+              setSearchFocused(false);
+              setShowTopSearch(false);
+            }}
             onChange={(e) => void setSearchQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape" || e.key === "Enter") {
                 e.preventDefault();
                 e.stopPropagation();
-                setShowTopSearch(false);
+                collapseSearch();
+                inputRef.current?.blur();
+              } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                e.stopPropagation();
+                collapseSearch();
+                inputRef.current?.blur();
+                moveSpatialFocus("down");
               }
             }}
-            className="flex-1 h-full bg-transparent text-[15px] italic text-[#0e141b] placeholder:text-[#66707c] focus:outline-none"
+            className="flex-1 h-full bg-transparent text-[15px] italic text-inherit placeholder:text-[#66707c] focus:outline-none"
           />
           <button
             type="button"
-            onClick={() => {
+            data-focusable="true"
+            data-focus-row="topbar"
+            onMouseDown={(e) => e.preventDefault()}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={(e) => {
+              const next = e.relatedTarget as Node | null;
+              if (next && searchWrapRef.current?.contains(next)) return;
+              setSearchFocused(false);
               setShowTopSearch(false);
+            }}
+            onClick={() => {
+              collapseSearch();
               setShowOsk(true);
             }}
-            className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider bg-[#e5e9f0] hover:bg-[#d5dce6] text-[#0e141b] rounded-[2px] cursor-pointer"
+            className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider bg-[#e5e9f0] hover:bg-[#d5dce6] focus:bg-[#0e141b] focus:text-white text-[#0e141b] rounded-[2px] cursor-pointer"
           >
             OSK
           </button>
         </div>
       ) : (
-        <div className="flex-1" />
+        <div className="flex-1 flex items-center pl-4">
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setShowTopSearch(true)}
+              className="inline-flex items-center gap-2 px-3 py-1 rounded-[2px] bg-[#1a2029]/90 text-xs font-semibold text-[#c4cbd4] hover:text-white cursor-pointer"
+            >
+              <Search className="w-3.5 h-3.5 text-[#1a9fff]" />
+              <span>{searchQuery}</span>
+            </button>
+          )}
+        </div>
       )}
 
       {/* Right-aligned Steam Big Picture status icons */}
@@ -104,13 +166,15 @@ export function TopStatusBar({ solid = false }: { solid?: boolean }) {
           </button>
         )}
 
-        {!showTopSearch && (
+        {!searchExpanded && (
           <button
             type="button"
             data-focusable="true"
             data-focus-row="topbar"
             data-testid="open-osk-btn"
             aria-label="Search games"
+            onMouseEnter={() => setSearchHovered(true)}
+            onFocus={() => setShowTopSearch(true)}
             onClick={() => setShowTopSearch(true)}
             className="sbp-white-focus w-[38px] h-full flex items-center justify-center text-white/95 hover:bg-white/15 cursor-pointer"
           >
@@ -123,8 +187,8 @@ export function TopStatusBar({ solid = false }: { solid?: boolean }) {
           data-focusable="true"
           data-focus-row="topbar"
           data-testid="topbar-scan-btn"
-          aria-label="Scan libraries & notifications"
-          title="Scan Steam, Epic, GOG, Xbox & ROM libraries"
+          aria-label="Scan libraries & fetch artwork"
+          title="Scan libraries & automatically fetch missing artwork"
           onClick={() => void scanLibrary()}
           className="sbp-white-focus relative w-[38px] h-full flex items-center justify-center text-white/95 hover:bg-white/15 cursor-pointer"
         >
@@ -151,7 +215,6 @@ export function TopStatusBar({ solid = false }: { solid?: boolean }) {
           onClick={() => setShowQuickAccess(true)}
           className="sbp-white-focus h-full px-2.5 flex items-center justify-center hover:bg-white/15 cursor-pointer"
         >
-          {/* Exact green-filled Steam Deck / Big Picture battery pill */}
           <span className="inline-flex items-center gap-[2px]">
             <span className="w-[22px] h-[12px] rounded-[2px] border border-white/85 p-[1.5px] flex items-center">
               <span className="w-full h-full bg-[#59bf40] rounded-[1px]" />

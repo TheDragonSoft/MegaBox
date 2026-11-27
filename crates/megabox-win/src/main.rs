@@ -50,7 +50,12 @@ fn main() {
         secrets: create_platform_secret_store(),
         input_paused: Arc::clone(&input_paused),
         guide_chord_enabled: Arc::clone(&guide_chord_enabled),
-        http: reqwest::Client::new(),
+        artwork_sync_running: Arc::new(AtomicBool::new(false)),
+        http: reqwest::Client::builder()
+            .user_agent(concat!("MegaBox/", env!("CARGO_PKG_VERSION")))
+            .timeout(std::time::Duration::from_secs(12))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new()),
     };
 
     let specta = specta_builder();

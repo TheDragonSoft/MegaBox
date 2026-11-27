@@ -27,6 +27,7 @@ export const commands = {
 	queryCollectionGames: (collectionId: string, includeHidden: boolean, options?: InvokeOptions) => __TAURI_INVOKE<GameCard_Serialize[]>("query_collection_games", { collectionId, includeHidden }, options),
 	detectStorefronts: (options?: InvokeOptions) => __TAURI_INVOKE<DetectedStorefronts>("detect_storefronts", undefined, options),
 	scanLibrary: (options?: InvokeOptions) => __TAURI_INVOKE<ImportReport>("scan_library", undefined, options),
+	syncMissingArtwork: (options?: InvokeOptions) => __TAURI_INVOKE<null>("sync_missing_artwork", undefined, options),
 	listEmulators: (options?: InvokeOptions) => __TAURI_INVOKE<EmulatorProfile_Serialize[]>("list_emulators", undefined, options),
 	saveEmulator: (emulator: EmulatorProfile_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<EmulatorProfile_Serialize>("save_emulator", { emulator }, options),
 	getScraperStatuses: (options?: InvokeOptions) => __TAURI_INVOKE<ScraperProviderInfo[]>("get_scraper_statuses", undefined, options),
@@ -43,6 +44,7 @@ export const commands = {
 
 /** Events */
 export const events = {
+	artworkUpdatedEvent: makeEvent<ArtworkUpdatedEvent, ArtworkUpdatedEvent>("artwork-updated-event"),
 	gamepadEvent: makeEvent<GamepadEvent, GamepadEvent>("gamepad-event"),
 	sessionStateEvent: makeEvent<SessionStateEvent_Serialize, SessionStateEvent_Deserialize>("session-state-event"),
 };
@@ -136,6 +138,13 @@ export type AppPaths = {
 	themes_dir: string,
 	default_media_root: string,
 	portable: boolean,
+};
+
+/**  Emitted whenever the automatic zero-key background artwork fetcher downloads art/metadata. */
+export type ArtworkUpdatedEvent = {
+	game_id: string,
+	media_added: number,
+	remaining: number,
 };
 
 export type BootstrapSnapshot = BootstrapSnapshot_Serialize | BootstrapSnapshot_Deserialize;

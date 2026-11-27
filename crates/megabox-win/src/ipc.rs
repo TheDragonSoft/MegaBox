@@ -24,8 +24,11 @@ use megabox_core::model::{
     compute_sort_title, Collection, EmulatorProfile, FieldLockMask, Game, GameCard, GameDetails,
     GameMetadataPatch, GameQuery, LaunchSource, LaunchTarget, MediaAsset, MediaAssetKind, Platform,
 };
+use megabox_core::scrapers::auto_enrich::{auto_enrich_game, game_needs_enrichment};
 use megabox_core::scrapers::local_media::index_local_media_root;
-use megabox_core::scrapers::{list_provider_statuses, ScraperProviderInfo};
+use megabox_core::scrapers::{
+    apply_scrape_to_catalog, list_provider_statuses, ScraperProviderInfo,
+};
 use megabox_core::secrets::{SecretKey, SecretStore};
 use megabox_core::slugify_id;
 use serde::{Deserialize, Serialize};
@@ -34,7 +37,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use tauri::{AppHandle, Manager, State};
-use tauri_specta::{collect_commands, collect_events, Builder};
+use tauri_specta::{collect_commands, collect_events, Builder, Event};
 
 pub struct AppState {
     pub db: Mutex<CatalogDb>,
@@ -43,7 +46,119 @@ pub struct AppState {
     pub secrets: Arc<dyn SecretStore>,
     pub input_paused: Arc<AtomicBool>,
     pub guide_chord_enabled: Arc<AtomicBool>,
+    pub artwork_sync_running: Arc<AtomicBool>,
     pub http: reqwest::Client,
+}
+
+/// Emitted whenever the automatic zero-key background artwork fetcher downloads art/metadata.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+pub struct ArtworkUpdatedEvent {
+    pub game_id: String,
+    pub media_added: u32,
+    pub remaining: u32,
+}
+
+/// Spawns a non-blocking background Tokio worker that automatically downloads missing artwork
+/// and metadata (Steam Store/CDN + GOG public catalog + Libretro console thumbnails) for
+/// `only_game_id` (or all catalog games missing art when `None`) without any user API keys.
+pub fn spawn_background_artwork_sync(app: AppHandle, only_game_id: Option<String>) {
+    let state = app.state::<AppState>();
+    // For full-library background sweeps, deduplicate overlapping sweeps; single-game adds always run.
+    let acquired_global_lock = if only_game_id.is_none() {
+        if state
+            .artwork_sync_running
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return;
+        }
+        true
+    } else {
+        false
+    };
+
+    tauri::async_runtime::spawn(async move {
+        let state = app.state::<AppState>();
+        let media_root = state
+            .config
+            .read()
+            .map(|c| c.effective_media_root(&state.paths))
+            .unwrap_or_else(|_| PathBuf::from(&state.paths.default_media_root));
+        let http = state.http.clone();
+
+        // Snapshot work items briefly under DB lock so network I/O never holds the SQLite mutex
+        let work_items = {
+            let Ok(db) = state.db.lock() else {
+                if acquired_global_lock {
+                    state.artwork_sync_running.store(false, Ordering::SeqCst);
+                }
+                return;
+            };
+            let games = if let Some(ref gid) = only_game_id {
+                db.get_game(gid).ok().flatten().into_iter().collect()
+            } else {
+                db.query_games(&GameQuery {
+                    include_hidden: true,
+                    limit: Some(500),
+                    ..GameQuery::default()
+                })
+                .unwrap_or_default()
+            };
+            let mut items = Vec::new();
+            for g in games {
+                let Ok(Some(det)) = db.get_game_details(&g.id) else {
+                    continue;
+                };
+                if only_game_id.is_some() || game_needs_enrichment(&det.game, &det.media) {
+                    items.push(det);
+                }
+            }
+            items
+        };
+
+        let total = work_items.len();
+        for (idx, det) in work_items.into_iter().enumerate() {
+            let outcome = auto_enrich_game(
+                &http,
+                &det.game,
+                &det.targets,
+                &det.platform_name,
+                &media_root,
+                &det.media,
+            )
+            .await;
+
+            if outcome.metadata.is_some() || !outcome.downloaded_assets.is_empty() {
+                let media_added = {
+                    let state = app.state::<AppState>();
+                    let Ok(db) = state.db.lock() else {
+                        continue;
+                    };
+                    apply_scrape_to_catalog(
+                        &db,
+                        &det.game.id,
+                        outcome.metadata.as_ref(),
+                        &outcome.downloaded_assets,
+                    )
+                    .map(|(_, count)| count)
+                    .unwrap_or(0)
+                };
+                let remaining = u32::try_from(total.saturating_sub(idx + 1)).unwrap_or(0);
+                let _ = ArtworkUpdatedEvent {
+                    game_id: det.game.id,
+                    media_added,
+                    remaining,
+                }
+                .emit(&app);
+            }
+        }
+
+        if acquired_global_lock {
+            app.state::<AppState>()
+                .artwork_sync_running
+                .store(false, Ordering::SeqCst);
+        }
+    });
 }
 
 impl AppState {
@@ -314,6 +429,7 @@ pub fn query_games(
 #[tauri::command]
 #[specta::specta]
 pub fn add_custom_game(
+    app: AppHandle,
     state: State<'_, AppState>,
     req: AddCustomGameRequest,
 ) -> Result<GameDetails, String> {
@@ -462,9 +578,14 @@ pub fn add_custom_game(
         }
     }
 
-    db.get_game_details(&game_id)
+    let details = db
+        .get_game_details(&game_id)
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| "Failed to reload newly added custom game".to_owned())
+        .ok_or_else(|| "Failed to reload newly added custom game".to_owned())?;
+    drop(db);
+    // Automatically fetch missing cover/header/hero/logo & metadata in the background
+    spawn_background_artwork_sync(app, Some(game_id));
+    Ok(details)
 }
 
 #[tauri::command]
@@ -639,7 +760,7 @@ pub fn detect_storefronts(state: State<'_, AppState>) -> Result<DetectedStorefro
 
 #[tauri::command]
 #[specta::specta]
-pub fn scan_library(state: State<'_, AppState>) -> Result<ImportReport, String> {
+pub fn scan_library(app: AppHandle, state: State<'_, AppState>) -> Result<ImportReport, String> {
     let cfg = state.config.read().map_err(|e| e.to_string())?.clone();
     let mut candidates = Vec::new();
 
@@ -693,7 +814,17 @@ pub fn scan_library(state: State<'_, AppState>) -> Result<ImportReport, String> 
     let media_root = cfg.effective_media_root(&state.paths);
     let local_linked = index_local_media_root(&db, &media_root).map_err(|e| e.to_string())?;
     report.media_linked += local_linked;
+    drop(db);
+    // Automatically download missing artwork & metadata for all scanned games in the background
+    spawn_background_artwork_sync(app, None);
     Ok(report)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn sync_missing_artwork(app: AppHandle) -> Result<(), String> {
+    spawn_background_artwork_sync(app, None);
+    Ok(())
 }
 
 #[tauri::command]
@@ -894,6 +1025,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             query_collection_games,
             detect_storefronts,
             scan_library,
+            sync_missing_artwork,
             list_emulators,
             save_emulator,
             get_scraper_statuses,
@@ -907,7 +1039,11 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             power_action,
             check_for_update,
         ])
-        .events(collect_events![GamepadEvent, SessionStateEvent])
+        .events(collect_events![
+            GamepadEvent,
+            SessionStateEvent,
+            ArtworkUpdatedEvent
+        ])
 }
 
 #[cfg(test)]

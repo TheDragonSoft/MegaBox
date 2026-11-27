@@ -43,11 +43,19 @@ test("1:1 Steam Big Picture user flow: Home, Left Menu, Library, Game Page, Cont
   await page.getByTestId("details-play-btn").focus();
   if (shotDir) await page.screenshot({ path: `${shotDir}/sbp-04-game-details.png` });
 
-  // Test Top White Expanded Search Bar (`143541`)
+  // Verify Top Search bar is collapsed (not white) by default, expands white ONLY on focus/click, and collapses on Escape/ArrowDown
+  await expect(page.getByTestId("top-search-expanded")).toBeHidden();
   await page.getByTestId("open-osk-btn").click();
   await expect(page.getByTestId("top-search-expanded")).toBeVisible();
   if (shotDir) await page.screenshot({ path: `${shotDir}/sbp-08-top-search.png` });
   await page.keyboard.press("Escape");
+  await expect(page.getByTestId("top-search-expanded")).toBeHidden();
+
+  // Controller/keyboard focus on Search expands it white, ArrowDown collapses it back out of white
+  await page.getByTestId("open-osk-btn").focus();
+  await expect(page.getByTestId("top-search-expanded")).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByTestId("top-search-expanded")).toBeHidden();
 
   // Open Centered Game Context Menu via Gear button (`143627`)
   await page.getByTestId("details-gear-btn").click();
