@@ -2,6 +2,20 @@
 
 All notable changes to MegaBox are documented here.
 
+## [0.4.0] — 2026-11-27
+
+### Summaries
+
+- **[app]** Recreate Steam Big Picture (GamepadUI) 1:1 across Home, floating top status bar with white expanded search, 40px black footer, Left Main Menu, Library poster grid, Game Details, centered Context Menu, 2-pane Game Properties, 2-pane Settings, and Profile view while keeping the Rust & Windows backend intact.
+
+### Features
+
+- `d09aafc` feat(ui): recreate Steam Big Picture (GamepadUI) 1:1 from reference captures
+
+### Maintenance & Docs
+
+- `dce073a` ci(forgejo): remove unsupported permissions field to silence workflow warning [skip-note]
+
 ## [0.3.0] — 2026-11-27
 
 ### Summaries
