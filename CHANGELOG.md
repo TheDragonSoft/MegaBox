@@ -2,6 +2,16 @@
 
 All notable changes to MegaBox are documented here.
 
+## [0.5.0] — 2026-11-27
+
+### Summaries
+
+- **[app, ci]** Add zero-key automatic artwork & metadata fetching (Steam Store/AppDetails + GOG Catalog + Libretro Thumbnails) with live UI updates, keep top search bar white strictly on focus/hover, and harden Forgejo devbox-host CI workflows
+
+### Features
+
+- `156546a` feat(artwork): zero-key automatic artwork fetcher, focus-only white search bar, and CI hardening
+
 ## [0.4.0] — 2026-11-27
 
 ### Summaries
