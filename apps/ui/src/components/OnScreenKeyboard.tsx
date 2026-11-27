@@ -45,7 +45,7 @@ export function OnScreenKeyboard({
             data-focusable="true"
             onClick={onClose}
             aria-label="Close search keyboard"
-            className="sbp-menu-item p-2 text-[#9aa3ae] hover:text-white cursor-pointer"
+            className="sbp-white-focus p-2 rounded-[2px] text-[#9aa3ae] hover:text-white cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -58,7 +58,11 @@ export function OnScreenKeyboard({
           placeholder="Search titles, genres, or developers..."
           onChange={(e) => commit(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === "Escape") onClose();
+            if (e.key === "Enter" || e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              onClose();
+            }
           }}
           className="w-full rounded-[3px] bg-[#0e141b] border border-white/15 px-4 py-3 text-xl font-semibold text-white focus:outline-none focus:border-[#1a9fff] mb-5"
         />
@@ -74,7 +78,7 @@ export function OnScreenKeyboard({
                   data-focus-row={`osk-r${rIdx}`}
                   data-focus-default={rIdx === 1 && cIdx === 0 ? "true" : undefined}
                   onClick={() => commit(value + key.toLowerCase())}
-                  className="sbp-menu-item w-14 h-12 bg-[#232b36] hover:bg-[#313c4b] text-base font-bold text-white cursor-pointer"
+                  className="sbp-white-focus w-14 h-12 rounded-[2px] bg-[#232b36] hover:bg-[#313c4b] text-base font-bold text-white cursor-pointer"
                 >
                   {key}
                 </button>
@@ -87,7 +91,7 @@ export function OnScreenKeyboard({
               data-focusable="true"
               data-focus-row="osk-actions"
               onClick={() => commit(value + " ")}
-              className="sbp-menu-item px-14 h-12 bg-[#232b36] text-white font-bold cursor-pointer"
+              className="sbp-white-focus px-14 h-12 rounded-[2px] bg-[#232b36] text-white font-bold cursor-pointer"
             >
               Space
             </button>
@@ -96,7 +100,7 @@ export function OnScreenKeyboard({
               data-focusable="true"
               data-focus-row="osk-actions"
               onClick={() => commit(value.slice(0, -1))}
-              className="sbp-menu-item px-5 h-12 bg-[#232b36] text-white inline-flex items-center gap-2 font-bold cursor-pointer"
+              className="sbp-white-focus px-5 h-12 rounded-[2px] bg-[#232b36] text-white inline-flex items-center gap-2 font-bold cursor-pointer"
             >
               <Delete className="w-4 h-4" /> Backspace
             </button>
@@ -105,7 +109,7 @@ export function OnScreenKeyboard({
               data-focusable="true"
               data-focus-row="osk-actions"
               onClick={() => commit("")}
-              className="sbp-menu-item px-5 h-12 bg-[#232b36] text-rose-300 font-bold cursor-pointer"
+              className="sbp-white-focus px-5 h-12 rounded-[2px] bg-[#232b36] text-rose-300 font-bold cursor-pointer"
             >
               Clear
             </button>
@@ -114,7 +118,7 @@ export function OnScreenKeyboard({
               data-focusable="true"
               data-focus-row="osk-actions"
               onClick={onClose}
-              className="sbp-play-btn px-8 h-12 font-extrabold cursor-pointer"
+              className="sbp-game-play px-8 h-12 font-bold cursor-pointer"
             >
               Done
             </button>

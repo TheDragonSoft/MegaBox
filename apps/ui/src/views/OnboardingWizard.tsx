@@ -63,7 +63,7 @@ export function OnboardingWizard() {
               type="button"
               data-focusable="true"
               onClick={() => void browseFolder()}
-              className="sbp-btn px-3.5 py-2.5 bg-[#2a323e] hover:bg-[#36404f] text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+              className="sbp-setting-btn px-3.5 py-2.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <FolderOpen className="w-4 h-4 text-[#66c0f4]" />
               <span>Browse</span>
@@ -77,7 +77,7 @@ export function OnboardingWizard() {
             data-focusable="true"
             data-focus-default="true"
             onClick={() => void completeOnboarding(mediaRoot.trim() || null)}
-            className="sbp-play-btn px-7 py-3 font-extrabold text-sm inline-flex items-center gap-2 uppercase tracking-wider cursor-pointer"
+            className="sbp-game-play px-7 py-3 font-bold text-sm inline-flex items-center gap-2 uppercase tracking-wider cursor-pointer"
           >
             <Play className="w-4 h-4 fill-white" />
             <span>Scan Games &amp; Start</span>

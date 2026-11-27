@@ -57,7 +57,7 @@ export function KioskPinModal({
             data-focusable="true"
             onClick={onClose}
             aria-label="Close PIN modal"
-            className="sbp-menu-item p-1.5 text-[#9aa3ae] hover:text-white cursor-pointer"
+            className="sbp-white-focus p-1.5 rounded-[2px] text-[#9aa3ae] hover:text-white cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -93,7 +93,7 @@ export function KioskPinModal({
               data-focus-default={idx === 0 ? "true" : undefined}
               data-testid={`pin-key-${sym}`}
               onClick={() => void pushChar(sym)}
-              className="sbp-menu-item h-11 bg-[#232b36] hover:bg-[#313c4b] font-extrabold text-sm text-white cursor-pointer"
+              className="sbp-white-focus h-11 rounded-[2px] bg-[#232b36] hover:bg-[#313c4b] font-bold text-sm text-white cursor-pointer"
             >
               {sym}
             </button>

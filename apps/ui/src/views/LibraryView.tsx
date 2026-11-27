@@ -1,16 +1,21 @@
-import { ArrowUpDown, Plus, RefreshCw, Star, X } from "lucide-react";
+import { ArrowUpDown, Plus, RefreshCw, X } from "lucide-react";
 import type { GameSortBy } from "../bindings";
 import { ArtworkImg } from "../components/ArtworkImg";
 import { GlyphBadge } from "../components/GlyphIcon";
 import { LIBRARY_TABS, useMegaBoxStore } from "../store/useMegaBoxStore";
 
 const SORT_OPTIONS: ReadonlyArray<{ id: GameSortBy; label: string }> = [
-  { id: "title_asc", label: "A – Z" },
-  { id: "last_played_desc", label: "Last Played" },
-  { id: "playtime_desc", label: "Most Played" },
-  { id: "recently_added_desc", label: "Recently Added" },
+  { id: "title_asc", label: "Alphabetical" },
+  { id: "last_played_desc", label: "Recent" },
+  { id: "playtime_desc", label: "Hours Played" },
+  { id: "recently_added_desc", label: "Date Added" },
 ];
 
+/**
+ * Exact Steam Big Picture Library view:
+ * - Clean LB/RB centered pill/underline category bar directly beneath the top status strip.
+ * - Edge-to-edge 2:3 vertical posters with zero redundant overlay text & crisp white Steam focus frame.
+ */
 export function LibraryView() {
   const games = useMegaBoxStore((s) => s.games);
   const bootstrap = useMegaBoxStore((s) => s.bootstrap);
@@ -30,7 +35,7 @@ export function LibraryView() {
   const scanLibrary = useMegaBoxStore((s) => s.scanLibrary);
 
   const currentSortLabel =
-    SORT_OPTIONS.find((s) => s.id === librarySort)?.label ?? "A – Z";
+    SORT_OPTIONS.find((s) => s.id === librarySort)?.label ?? "Alphabetical";
 
   const cycleSort = () => {
     const idx = SORT_OPTIONS.findIndex((s) => s.id === librarySort);
@@ -41,15 +46,16 @@ export function LibraryView() {
   return (
     <div
       data-testid="library-view"
-      className="h-full flex flex-col bg-[#0e141b] overflow-hidden"
+      className="h-full pt-[44px] flex flex-col bg-[#0e141b] overflow-hidden"
     >
-      {/* Authentic Steam Big Picture LB / RB Category Tab Bar */}
-      <div className="px-10 pt-3 border-b border-white/10 bg-[#121821] shrink-0">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1 overflow-x-auto mb-no-scrollbar">
-            <span className="mr-1 opacity-80 shrink-0">
-              <GlyphBadge button="page_prev" />
-            </span>
+      {/* Steam Big Picture LB/RB Category Header */}
+      <div className="px-7 pt-3 pb-3 bg-[#121820] border-b border-white/8 shrink-0 space-y-2.5">
+        <div className="flex items-center justify-between gap-4">
+          <span className="shrink-0 opacity-85">
+            <GlyphBadge button="page_prev" />
+          </span>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto mb-no-scrollbar">
             {LIBRARY_TABS.map((tab) => {
               const active = libraryTab === tab.id;
               return (
@@ -60,67 +66,42 @@ export function LibraryView() {
                   data-focus-row="library-tabs"
                   data-testid={`library-tab-${tab.id}`}
                   onClick={() => void setLibraryTab(tab.id)}
-                  className={`sbp-btn relative px-3 py-3 text-[13px] font-bold tracking-wide whitespace-nowrap cursor-pointer ${
-                    active ? "text-white" : "text-[#8e98a6] hover:text-white"
+                  className={`sbp-pill-tab px-4 py-1.5 text-[12px] font-bold uppercase tracking-[0.06em] whitespace-nowrap cursor-pointer ${
+                    active
+                      ? "bg-[#2c333e] text-white"
+                      : "bg-transparent text-[#9aa3ae] hover:text-white"
                   }`}
                 >
-                  <span>{tab.label}</span>
-                  {active && (
-                    <span className="absolute inset-x-2 bottom-0 h-[3px] bg-[#1a9fff] rounded-t" />
-                  )}
+                  {tab.label}
                 </button>
               );
             })}
-            <span className="ml-1 opacity-80 shrink-0">
-              <GlyphBadge button="page_next" />
-            </span>
           </div>
 
-          <div className="flex items-center gap-2 pb-1.5 shrink-0">
-            <button
-              type="button"
-              data-focusable="true"
-              data-focus-row="library-tabs"
-              data-testid="library-sort-btn"
-              onClick={cycleSort}
-              className="sbp-btn px-3 py-2 bg-[#232b36] hover:bg-[#2d3745] text-xs font-bold text-[#d4dce6] inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#66c0f4]" />
-              <span>Sort: {currentSortLabel}</span>
-            </button>
-
-            <button
-              type="button"
-              data-focusable="true"
-              data-focus-row="library-tabs"
-              data-testid="library-add-game-btn"
-              onClick={() => setShowAddGame(true)}
-              className="sbp-btn px-3.5 py-2 bg-[#1a9fff] hover:bg-[#31abff] text-xs font-extrabold text-[#081018] inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Game</span>
-            </button>
-          </div>
+          <span className="shrink-0 opacity-85">
+            <GlyphBadge button="page_next" />
+          </span>
         </div>
 
-        {/* Sub-bar: Collection selector or Search filter chip */}
-        <div className="flex items-center justify-between py-2.5 text-xs text-[#8e98a6]">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-[#c7d0db]">{games.length} games</span>
+        <div className="flex items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="text-[#9aa3ae] font-semibold uppercase tracking-wider text-[11px]">
+              {games.length} {games.length === 1 ? "game" : "games"}
+            </span>
             {searchQuery && (
               <button
                 type="button"
                 data-focusable="true"
                 data-focus-row="library-subbar"
                 onClick={() => void setSearchQuery("")}
-                className="sbp-btn inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#1a9fff]/20 text-[#66c0f4] font-bold cursor-pointer"
+                className="sbp-white-focus inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#242c38] text-[#66c0f4] font-semibold cursor-pointer"
               >
-                <span>Search: &ldquo;{searchQuery}&rdquo;</span>
+                <span>Filter: &ldquo;{searchQuery}&rdquo;</span>
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
             {libraryTab === "collections" && bootstrap && (
-              <div className="flex items-center gap-2 ml-2">
+              <div className="flex items-center gap-1.5">
                 {bootstrap.collections.map((col) => {
                   const active = selectedCollectionId === col.id;
                   return (
@@ -130,10 +111,8 @@ export function LibraryView() {
                       data-focusable="true"
                       data-focus-row="library-subbar"
                       onClick={() => void openCollection(col.id)}
-                      className={`sbp-btn px-3 py-1 font-bold cursor-pointer ${
-                        active
-                          ? "bg-white text-[#0e141b]"
-                          : "bg-[#232b36] text-[#c7d0db] hover:bg-[#2f3948]"
+                      className={`sbp-white-focus px-3 py-1 rounded-[2px] font-semibold cursor-pointer ${
+                        active ? "bg-[#1a9fff] text-white" : "bg-[#242a34] text-[#c7d0db]"
                       }`}
                     >
                       {col.name}
@@ -143,26 +122,52 @@ export function LibraryView() {
               </div>
             )}
           </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-focusable="true"
+              data-focus-row="library-subbar"
+              data-testid="library-sort-btn"
+              onClick={cycleSort}
+              className="sbp-setting-btn px-3.5 py-1.5 text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowUpDown className="w-3.5 h-3.5" />
+              <span>Sort: {currentSortLabel}</span>
+            </button>
+
+            <button
+              type="button"
+              data-focusable="true"
+              data-focus-row="library-subbar"
+              data-testid="library-add-game-btn"
+              onClick={() => setShowAddGame(true)}
+              className="sbp-setting-btn px-3.5 py-1.5 text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Custom Game</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Steam Big Picture Vertical 2:3 Poster Art Grid */}
-      <div className="flex-1 overflow-y-auto mb-no-scrollbar px-12 py-7">
+      {/* Crisp 2:3 Steam Big Picture Poster Grid */}
+      <div className="flex-1 overflow-y-auto mb-no-scrollbar px-8 py-6">
         {games.length === 0 ? (
-          <div className="h-full min-h-[320px] flex flex-col items-center justify-center text-center gap-4">
-            <div className="text-xl font-bold text-white">No games match this view</div>
-            <p className="text-sm text-[#9aa3ae] max-w-md">
+          <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center gap-4">
+            <div className="text-lg font-bold text-white">No games in this view</div>
+            <p className="text-sm text-[#8e98a6] max-w-md">
               {searchQuery
-                ? `Nothing found for "${searchQuery}". Clear your search or add a custom game.`
-                : "Scan your installed storefronts or add any PC executable or ROM manually."}
+                ? `No matches for "${searchQuery}". Clear the search filter or add a custom game.`
+                : "Scan your PC storefronts or add any custom game executable or ROM."}
             </p>
-            <div className="flex items-center gap-3 pt-1">
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 data-focusable="true"
                 data-focus-default="true"
                 onClick={() => setShowAddGame(true)}
-                className="sbp-play-btn px-6 py-2.5 text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+                className="sbp-game-play px-6 py-2.5 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Custom Game</span>
@@ -171,7 +176,7 @@ export function LibraryView() {
                 type="button"
                 data-focusable="true"
                 onClick={() => void scanLibrary()}
-                className="sbp-btn px-5 py-2.5 bg-[#2a323e] hover:bg-[#36404f] text-sm font-bold text-white inline-flex items-center gap-2 cursor-pointer"
+                className="sbp-setting-btn px-5 py-2.5 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
                 <RefreshCw className={`w-4 h-4 ${scanning ? "animate-spin" : ""}`} />
                 <span>Scan Libraries</span>
@@ -181,7 +186,7 @@ export function LibraryView() {
         ) : (
           <div
             data-testid="library-poster-grid"
-            className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-5 pb-8"
+            className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-4 pb-8"
           >
             {games.map((card, idx) => (
               <button
@@ -190,10 +195,12 @@ export function LibraryView() {
                 data-focusable="true"
                 data-focus-default={idx === 0 ? "true" : undefined}
                 data-testid={`game-card-${card.game.id}`}
+                aria-label={card.game.title}
+                title={card.game.title}
                 onFocus={() => setFocusedCard(card)}
                 onMouseEnter={() => setFocusedCard(card)}
                 onClick={() => void openGameDetails(card.game.id)}
-                className="sbp-card aspect-[2/3] w-full overflow-hidden bg-[#1a2029] text-left cursor-pointer group"
+                className="sbp-poster aspect-[2/3] w-full overflow-hidden bg-[#1a2029] text-left cursor-pointer"
               >
                 <ArtworkImg
                   sources={[card.artwork.cover, card.artwork.header, card.artwork.hero]}
@@ -202,11 +209,6 @@ export function LibraryView() {
                   subtitle={card.platform_name}
                   className="w-full h-full object-cover"
                 />
-                {card.game.favorite && (
-                  <span className="absolute top-2 right-2 p-1 rounded-full bg-black/70 text-amber-400">
-                    <Star className="w-3.5 h-3.5 fill-amber-400" />
-                  </span>
-                )}
               </button>
             ))}
           </div>

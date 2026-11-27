@@ -92,21 +92,21 @@ export function AddCustomGameModal() {
     <div
       data-testid="add-custom-game-modal"
       data-focus-scope="modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-6"
+      className="fixed inset-x-0 top-[44px] bottom-[40px] z-50 flex items-center justify-center bg-black/75 backdrop-blur-[10px] p-6"
       onClick={() => setShowAddGame(false)}
     >
       <form
         onSubmit={(e) => void handleSubmit(e)}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-[#161d26] border border-white/15 rounded-[4px] shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl bg-[#181d25] rounded-[2px] shadow-2xl overflow-hidden"
       >
-        <div className="px-7 py-5 border-b border-white/10 flex items-center justify-between bg-[#121821]">
+        <div className="px-7 py-5 border-b border-white/8 flex items-center justify-between bg-[#12161d]">
           <div className="flex items-center gap-3">
-            <Gamepad2 className="w-6 h-6 text-[#66c0f4]" />
+            <Gamepad2 className="w-5 h-5 text-[#1a9fff]" />
             <div>
-              <h2 className="text-lg font-extrabold text-white">Add Custom / Non-Steam Game</h2>
-              <p className="text-xs text-[#8e98a6]">
-                Add any PC executable, shortcut, or emulated ROM with optional artwork.
+              <h2 className="text-[17px] font-bold text-white">Add a Non-Steam / Custom Game</h2>
+              <p className="text-[12px] text-[#8d96a3]">
+                Add any Windows executable, shortcut, or emulated ROM with optional artwork.
               </p>
             </div>
           </div>
@@ -115,15 +115,14 @@ export function AddCustomGameModal() {
             data-focusable="true"
             onClick={() => setShowAddGame(false)}
             aria-label="Close Add Custom Game"
-            className="sbp-btn p-2 text-[#9aa3ae] hover:text-white hover:bg-white/10 cursor-pointer"
+            className="sbp-white-focus p-2 rounded-[2px] text-[#9aa3ae] hover:text-white cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-7 space-y-5 max-h-[75vh] overflow-y-auto mb-no-scrollbar">
-          {/* Mode Switch: PC Game vs Emulated ROM */}
-          <div className="grid grid-cols-2 gap-2.5">
+        <div className="p-7 space-y-5 max-h-[68vh] overflow-y-auto mb-no-scrollbar">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               data-focusable="true"
@@ -133,10 +132,10 @@ export function AddCustomGameModal() {
                 setMode("pc");
                 setPlatformId("windows");
               }}
-              className={`sbp-btn py-2.5 text-xs font-extrabold uppercase tracking-wider cursor-pointer ${
+              className={`sbp-white-focus py-2.5 rounded-[2px] text-xs font-bold uppercase tracking-wider cursor-pointer ${
                 mode === "pc"
-                  ? "bg-white text-[#0e141b]"
-                  : "bg-[#232b36] text-[#c7d0db] hover:bg-[#2d3745]"
+                  ? "bg-[#1a9fff] text-white"
+                  : "bg-[#252c36] text-[#c7d0db]"
               }`}
             >
               PC Game / Non-Steam (.exe)
@@ -149,22 +148,21 @@ export function AddCustomGameModal() {
                 setMode("emulator");
                 if (platformId === "windows") setPlatformId("snes");
               }}
-              className={`sbp-btn py-2.5 text-xs font-extrabold uppercase tracking-wider cursor-pointer ${
+              className={`sbp-white-focus py-2.5 rounded-[2px] text-xs font-bold uppercase tracking-wider cursor-pointer ${
                 mode === "emulator"
-                  ? "bg-white text-[#0e141b]"
-                  : "bg-[#232b36] text-[#c7d0db] hover:bg-[#2d3745]"
+                  ? "bg-[#1a9fff] text-white"
+                  : "bg-[#252c36] text-[#c7d0db]"
               }`}
             >
               Emulated Console ROM
             </button>
           </div>
 
-          {/* Executable / ROM Picker */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-[#9aa3ae]">
+            <label className="text-[12px] font-semibold text-[#c4cbd4]">
               {mode === "pc" ? "Executable / Shortcut Path" : "ROM / Disc File Path"}
             </label>
-            <div className="flex gap-2.5">
+            <div className="flex gap-2">
               <input
                 data-testid="add-game-path-input"
                 value={exeOrRom}
@@ -179,57 +177,52 @@ export function AddCustomGameModal() {
                     ? "C:\\Games\\MyGame\\Game.exe"
                     : "D:\\ROMs\\SNES\\Super Metroid (USA).sfc"
                 }
-                className="flex-1 px-3.5 py-2.5 bg-[#0e141b] border border-white/15 rounded-[3px] text-sm text-white focus:outline-none focus:border-[#1a9fff]"
+                className="flex-1 px-3.5 py-2.5 bg-[#262c36] rounded-[2px] text-sm text-white focus:outline-none"
               />
               <button
                 type="button"
                 data-focusable="true"
                 data-testid="add-game-browse-btn"
                 onClick={() => void handlePickGameFile()}
-                className="sbp-btn px-4 py-2.5 bg-[#2a323e] hover:bg-[#36404f] text-xs font-bold text-white inline-flex items-center gap-2 cursor-pointer"
+                className="sbp-setting-btn px-4 py-2.5 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
-                <FolderOpen className="w-4 h-4 text-[#66c0f4]" />
+                <FolderOpen className="w-4 h-4" />
                 <span>Browse...</span>
               </button>
             </div>
           </div>
 
-          {/* Title */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-[#9aa3ae]">
-              Game Title
-            </label>
+            <label className="text-[12px] font-semibold text-[#c4cbd4]">Game Title</label>
             <input
               data-testid="add-game-title-input"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Hollow Knight"
-              className="w-full px-3.5 py-2.5 bg-[#0e141b] border border-white/15 rounded-[3px] text-sm text-white focus:outline-none focus:border-[#1a9fff]"
+              className="w-full px-3.5 py-2.5 bg-[#262c36] rounded-[2px] text-sm text-white focus:outline-none"
             />
           </div>
 
           {mode === "pc" ? (
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#9aa3ae]">
+              <label className="text-[12px] font-semibold text-[#c4cbd4]">
                 Launch Options (Optional)
               </label>
               <input
                 value={argsText}
                 onChange={(e) => setArgsText(e.target.value)}
                 placeholder="e.g. -fullscreen -skipintro"
-                className="w-full px-3.5 py-2 bg-[#0e141b] border border-white/15 rounded-[3px] text-sm text-white focus:outline-none focus:border-[#1a9fff]"
+                className="w-full px-3.5 py-2 bg-[#262c36] rounded-[2px] text-sm text-white focus:outline-none"
               />
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-[#9aa3ae]">
-                  Platform
-                </label>
+                <label className="text-[12px] font-semibold text-[#c4cbd4]">Platform</label>
                 <select
                   value={platformId}
                   onChange={(e) => setPlatformId(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[#0e141b] border border-white/15 rounded-[3px] text-sm text-white"
+                  className="w-full px-3 py-2.5 bg-[#262c36] rounded-[2px] text-sm text-white"
                 >
                   {platforms
                     .filter((p) => p.id !== "windows")
@@ -241,13 +234,11 @@ export function AddCustomGameModal() {
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-[#9aa3ae]">
-                  Emulator
-                </label>
+                <label className="text-[12px] font-semibold text-[#c4cbd4]">Emulator</label>
                 <select
                   value={emulatorId}
                   onChange={(e) => setEmulatorId(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[#0e141b] border border-white/15 rounded-[3px] text-sm text-white"
+                  className="w-full px-3 py-2.5 bg-[#262c36] rounded-[2px] text-sm text-white"
                 >
                   {emulators.map((emu) => (
                     <option key={emu.id} value={emu.id}>
@@ -259,13 +250,12 @@ export function AddCustomGameModal() {
             </div>
           )}
 
-          {/* Optional Custom Artwork */}
-          <div className="pt-2 border-t border-white/10 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#9aa3ae]">
-              <ImageIcon className="w-4 h-4 text-[#66c0f4]" />
+          <div className="pt-2 border-t border-white/8 space-y-2.5">
+            <div className="flex items-center gap-2 text-[12px] font-semibold text-[#c4cbd4]">
+              <ImageIcon className="w-4 h-4 text-[#1a9fff]" />
               <span>Custom Artwork (Optional)</span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-3 gap-2">
               {(
                 [
                   { label: "Cover Poster (2:3)", val: coverPath, set: setCoverPath },
@@ -279,11 +269,11 @@ export function AddCustomGameModal() {
                   data-focusable="true"
                   data-focus-row="add-art"
                   onClick={() => void handlePickImage(slot.set)}
-                  className="sbp-btn p-3 bg-[#121821] hover:bg-[#1e2632] border border-white/10 text-left space-y-1 cursor-pointer"
+                  className="sbp-white-focus p-3 rounded-[2px] bg-[#232933] text-left space-y-1 cursor-pointer"
                 >
-                  <div className="text-xs font-bold text-white">{slot.label}</div>
-                  <div className="text-[11px] text-[#66c0f4] truncate">
-                    {slot.val ? titleFromPath(slot.val) || "Image selected" : "Browse image..."}
+                  <div className="text-xs font-semibold">{slot.label}</div>
+                  <div className="text-[11px] opacity-65 truncate">
+                    {slot.val ? titleFromPath(slot.val) || "Image selected" : "Browse..."}
                   </div>
                 </button>
               ))}
@@ -291,19 +281,19 @@ export function AddCustomGameModal() {
           </div>
 
           {error && (
-            <div role="alert" className="text-xs font-bold text-rose-400">
+            <div role="alert" className="text-xs font-semibold text-rose-400">
               {error}
             </div>
           )}
         </div>
 
-        <div className="px-7 py-4 border-t border-white/10 bg-[#121821] flex items-center justify-end gap-3">
+        <div className="px-7 py-4 border-t border-white/8 bg-[#12161d] flex items-center justify-end gap-2.5">
           <button
             type="button"
             data-focusable="true"
             data-focus-row="add-footer"
             onClick={() => setShowAddGame(false)}
-            className="sbp-btn px-5 py-2.5 bg-[#2a323e] hover:bg-[#36404f] text-xs font-bold text-white cursor-pointer"
+            className="sbp-setting-btn px-5 py-2.5 text-xs font-semibold cursor-pointer"
           >
             Cancel
           </button>
@@ -313,7 +303,7 @@ export function AddCustomGameModal() {
             data-focusable="true"
             data-focus-row="add-footer"
             data-testid="add-game-submit-btn"
-            className="sbp-play-btn px-6 py-2.5 text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            className="sbp-game-play px-6 py-2.5 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <Plus className="w-4 h-4" />
             <span>{saving ? "Adding..." : "Add to Library"}</span>

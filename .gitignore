@@ -33,6 +33,10 @@ playwright-report/
 *.pem
 *.keystore
 
+# Local reference screenshots (never commit third-party screenshots)
+ScreenShots/
+screenshots/
+
 # OS / Editor metadata
 Thumbs.db
 ehthumbs.db

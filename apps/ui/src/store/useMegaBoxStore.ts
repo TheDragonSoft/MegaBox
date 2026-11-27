@@ -24,12 +24,22 @@ import { api, isTauriRuntime } from "../ipc/client";
 
 export type MainTab = "home" | "library";
 export type LibraryTab = "all" | "installed" | "favorites" | "custom" | "emulated" | "collections";
+export type SettingsSection =
+  | "system"
+  | "library"
+  | "display"
+  | "power"
+  | "audio"
+  | "controller"
+  | "emulators"
+  | "scrapers"
+  | "kiosk";
 
 export const LIBRARY_TABS: ReadonlyArray<{ id: LibraryTab; label: string }> = [
   { id: "all", label: "All Games" },
   { id: "installed", label: "Installed" },
   { id: "favorites", label: "Favorites" },
-  { id: "custom", label: "Non-Steam / Custom" },
+  { id: "custom", label: "Non-Steam" },
   { id: "emulated", label: "Emulated" },
   { id: "collections", label: "Collections" },
 ];
@@ -58,12 +68,17 @@ interface MegaBoxState {
   librarySort: GameSortBy;
   selectedCollectionId: string | null;
   searchQuery: string;
+  showTopSearch: boolean;
   showOsk: boolean;
   showAddGame: boolean;
   showLeftMenu: boolean;
   showQuickAccess: boolean;
+  showProfile: boolean;
   showSettings: boolean;
+  settingsSection: SettingsSection;
   showDetails: boolean;
+  showGameContextMenu: boolean;
+  showGameProperties: boolean;
   showOnboarding: boolean;
   pinModal: PinModalState | null;
   glyphFamily: ControllerFamily;
@@ -86,12 +101,17 @@ interface MegaBoxState {
   setFocusedCard(card: GameCard_Serialize | null): void;
   openGameDetails(gameId: string): Promise<void>;
   closeGameDetails(): void;
+  setShowGameContextMenu(open: boolean): void;
+  setShowGameProperties(open: boolean): void;
   setSearchQuery(query: string): Promise<void>;
+  setShowTopSearch(open: boolean): void;
   setShowOsk(open: boolean): void;
   setShowAddGame(open: boolean): void;
   setShowLeftMenu(open: boolean): void;
   setShowQuickAccess(open: boolean): void;
-  openSettings(): void;
+  setShowProfile(open: boolean): void;
+  openSettings(section?: SettingsSection): void;
+  setSettingsSection(section: SettingsSection): void;
   closeSettings(): void;
   setShowOnboarding(open: boolean): void;
   openPinModal(modal: PinModalState | null): void;
@@ -138,12 +158,17 @@ export const useMegaBoxStore = create<MegaBoxState>((set, get) => ({
   librarySort: "title_asc",
   selectedCollectionId: null,
   searchQuery: "",
+  showTopSearch: false,
   showOsk: false,
   showAddGame: false,
   showLeftMenu: false,
   showQuickAccess: false,
+  showProfile: false,
   showSettings: false,
+  settingsSection: "system",
   showDetails: false,
+  showGameContextMenu: false,
+  showGameProperties: false,
   showOnboarding: false,
   pinModal: null,
   glyphFamily: "xbox",
@@ -186,7 +211,6 @@ export const useMegaBoxStore = create<MegaBoxState>((set, get) => ({
 
       await get().refreshGames();
 
-      // Auto-scan local storefronts on first run in desktop runtime if catalog is empty
       if (isTauriRuntime() && boot.total_games === 0 && boot.config.onboarding_completed) {
         void get().scanLibrary();
       }
@@ -288,16 +312,14 @@ export const useMegaBoxStore = create<MegaBoxState>((set, get) => ({
       collectionGamesMap[id] = list;
     }
 
+    const prevId = state.focusedCard?.game.id;
     const nextFocused =
-      state.focusedCard &&
-      (recent.find((c) => c.game.id === state.focusedCard?.game.id) ??
-        filtered.find((c) => c.game.id === state.focusedCard?.game.id))
-        ? (recent.find((c) => c.game.id === state.focusedCard?.game.id) ??
-          filtered.find((c) => c.game.id === state.focusedCard?.game.id) ??
-          recent[0] ??
-          filtered[0] ??
-          null)
-        : (recent[0] ?? filtered[0] ?? null);
+      (prevId &&
+        (recent.find((c) => c.game.id === prevId) ??
+          filtered.find((c) => c.game.id === prevId))) ||
+      recent[0] ||
+      filtered[0] ||
+      null;
 
     set({
       games: filtered,
@@ -307,6 +329,7 @@ export const useMegaBoxStore = create<MegaBoxState>((set, get) => ({
       emulatedGames: emulated,
       collectionGamesMap,
       focusedCard: nextFocused,
+      selectedGameId: state.selectedGameId ?? nextFocused?.game.id ?? null,
     });
   },
 
@@ -314,8 +337,13 @@ export const useMegaBoxStore = create<MegaBoxState>((set, get) => ({
     set({
       activeTab: tab,
       showDetails: false,
+      showGameContextMenu: false,
+      showGameProperties: false,
+      showSettings: false,
+      showProfile: false,
       showLeftMenu: false,
       showQuickAccess: false,
+      showTopSearch: false,
     });
     void get().refreshGames();
   },
@@ -356,7 +384,8 @@ export const useMegaBoxStore = create<MegaBoxState>((set, get) => ({
     await get().refreshGames();
   },
 
-  setFocusedCard: (card) => set({ focusedCard: card, selectedGameId: card?.game.id ?? get().selectedGameId }),
+  setFocusedCard: (card) =>
+    set({ focusedCard: card, selectedGameId: card?.game.id ?? get().selectedGameId }),
 
   async openGameDetails(gameId) {
     const details = await api.getGameDetails(gameId);
@@ -365,25 +394,35 @@ export const useMegaBoxStore = create<MegaBoxState>((set, get) => ({
         selectedGameId: gameId,
         selectedGameDetails: details,
         showDetails: true,
+        showGameContextMenu: false,
+        showGameProperties: false,
         showLeftMenu: false,
         showQuickAccess: false,
+        showProfile: false,
+        showTopSearch: false,
       });
     }
   },
 
   closeGameDetails() {
-    set({ showDetails: false });
+    set({ showDetails: false, showGameContextMenu: false, showGameProperties: false });
   },
+
+  setShowGameContextMenu: (open) => set({ showGameContextMenu: open }),
+  setShowGameProperties: (open) =>
+    set({ showGameProperties: open, showGameContextMenu: false }),
 
   async setSearchQuery(query) {
     set({
       searchQuery: query,
       activeTab: query.trim() ? "library" : get().activeTab,
       libraryTab: query.trim() ? "all" : get().libraryTab,
+      showDetails: query.trim() ? false : get().showDetails,
     });
     await get().refreshGames();
   },
 
+  setShowTopSearch: (open) => set({ showTopSearch: open }),
   setShowOsk: (open) => set({ showOsk: open }),
   setShowAddGame: (open) => {
     if (open && get().bootstrap?.kiosk.locked) {
@@ -391,30 +430,53 @@ export const useMegaBoxStore = create<MegaBoxState>((set, get) => ({
         pinModal: {
           mode: "unlock",
           reason: "Unlock Kiosk Mode to add custom games",
-          onSuccess: () => set({ showAddGame: true, showLeftMenu: false }),
+          onSuccess: () => set({ showAddGame: true, showLeftMenu: false, showProfile: false }),
         },
       });
       return;
     }
-    set({ showAddGame: open, showLeftMenu: false, showQuickAccess: false });
+    set({
+      showAddGame: open,
+      showLeftMenu: false,
+      showQuickAccess: false,
+      showProfile: false,
+    });
   },
-  setShowLeftMenu: (open) => set({ showLeftMenu: open, showQuickAccess: false }),
-  setShowQuickAccess: (open) => set({ showQuickAccess: open, showLeftMenu: false }),
+  setShowLeftMenu: (open) =>
+    set({ showLeftMenu: open, showQuickAccess: false, showTopSearch: false }),
+  setShowQuickAccess: (open) =>
+    set({ showQuickAccess: open, showLeftMenu: false, showTopSearch: false }),
+  setShowProfile: (open) =>
+    set({ showProfile: open, showLeftMenu: false, showQuickAccess: false, showTopSearch: false }),
 
-  openSettings() {
+  openSettings(section = "system") {
     if (get().bootstrap?.kiosk.locked) {
       set({
         pinModal: {
           mode: "unlock",
           reason: "Unlock Kiosk Mode to open Settings",
-          onSuccess: () => set({ showSettings: true, showLeftMenu: false }),
+          onSuccess: () =>
+            set({
+              showSettings: true,
+              settingsSection: section,
+              showLeftMenu: false,
+              showProfile: false,
+            }),
         },
       });
       return;
     }
-    set({ showSettings: true, showLeftMenu: false, showQuickAccess: false });
+    set({
+      showSettings: true,
+      settingsSection: section,
+      showLeftMenu: false,
+      showQuickAccess: false,
+      showProfile: false,
+      showTopSearch: false,
+    });
   },
 
+  setSettingsSection: (section) => set({ settingsSection: section }),
   closeSettings: () => set({ showSettings: false }),
   setShowOnboarding: (open) => set({ showOnboarding: open }),
   openPinModal: (modal) => set({ pinModal: modal }),
@@ -485,7 +547,13 @@ export const useMegaBoxStore = create<MegaBoxState>((set, get) => ({
     }
     try {
       await api.removeGame(gameId);
-      set({ showDetails: false, selectedGameDetails: null, selectedGameId: null });
+      set({
+        showDetails: false,
+        showGameContextMenu: false,
+        showGameProperties: false,
+        selectedGameDetails: null,
+        selectedGameId: null,
+      });
       await get().refreshGames();
       get().notify("Game removed from library");
     } catch (err) {
